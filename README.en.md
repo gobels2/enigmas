@@ -100,6 +100,7 @@ On macOS, write `python3` in place of `python`.
 
 - It does not invent a new book each time. The pages are always the same, and only the cover changes.
 - It has no levels. The 15 pages were made for about 7 years.
+- The answer book does not show every right code of page 9. Part 3 has two: the one in the answers and `1↓ 1→ 2↓ 4→ 3↑ 2→`.
 - The text of the book is in Portuguese only.
 - I tested the commands on Windows only.
 

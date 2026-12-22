@@ -100,6 +100,7 @@ No macOS, escreva `python3` no lugar de `python`.
 
 - Não inventa um livro novo a cada vez. As páginas são sempre as mesmas, e só a capa muda.
 - Não tem níveis. As 15 páginas foram feitas para cerca de 7 anos.
+- O gabarito não mostra todos os códigos certos da página 9. A parte 3 tem dois: o do gabarito e `1↓ 1→ 2↓ 4→ 3↑ 2→`.
 - Os textos do livro estão só em português.
 - Testei os comandos só no Windows.
 
