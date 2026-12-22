@@ -34,6 +34,8 @@ Não há nada para instalar. Baixe o PDF e imprima:
 - [Baixar o livro](https://github.com/gobels2/enigmas/raw/main/pdf/enigmas.pdf) (capa e 15 páginas)
 - [Baixar o gabarito](https://github.com/gobels2/enigmas/raw/main/pdf/enigmas-gabarito.pdf) (as mesmas 15 páginas, com as respostas em vermelho)
 
+O código é MIT. As pinturas e os PDFs têm regra própria, em [ART.md](ART.md): de graça para casa e escola, sem venda.
+
 Na janela de impressão, escolha papel A4. Se a impressora cortar a borda, escolha "Ajustar à página".
 
 ## Como usar
@@ -66,6 +68,8 @@ Esta parte é para quem quer o nome da criança na capa, ou quer mexer no códig
 - [Git](https://git-scm.com/downloads)
 - [Google Chrome](https://www.google.com/chrome/)
 
+No Windows, se o instalador do Python mostrar a opção "Add python.exe to PATH", marque essa opção. Sem ela, o PowerShell não encontra o comando `python`.
+
 ```
 git clone https://github.com/gobels2/enigmas
 cd enigmas
@@ -75,10 +79,10 @@ python -m pip install -r requirements.txt
 Deu certo quando aparece uma linha que começa com `Successfully installed` ou `Requirement already satisfied`.
 
 ```
-python src/build_enigmas.py --nome "Ana" --saida meu-livro
+python src/build_enigmas.py --nome "Ana"
 ```
 
-Leva alguns minutos. Os dois arquivos ficam na pasta `meu-livro`: `enigmas.pdf` e `enigmas-gabarito.pdf`. A capa diz "Livro da Ana". Sem `--nome`, a capa tem uma linha para escrever o nome à mão. Quando o primeiro nome termina em "a", a capa usa "da". Nos outros casos, usa "de". Para escolher, use `--artigo do`, `--artigo da` ou `--artigo de`.
+Leva alguns minutos. Os dois arquivos ficam na pasta `meu-livro`, dentro da pasta `enigmas`: `enigmas.pdf` e `enigmas-gabarito.pdf`. A capa diz "Livro da Ana". Sem `--nome`, a capa tem uma linha para escrever o nome à mão. Quando o primeiro nome termina em "a", a capa usa "da". Nos outros casos, usa "de". Para escolher, use `--artigo do`, `--artigo da` ou `--artigo de`.
 
 ### Nunca usou um terminal?
 
@@ -86,13 +90,17 @@ Leva alguns minutos. Os dois arquivos ficam na pasta `meu-livro`: `enigmas.pdf` 
 
 1. Aperte a tecla Windows, digite `powershell` e aperte Enter.
 2. Copie o primeiro bloco acima, clique com o botão direito na janela para colar e aperte Enter.
-3. Espere aparecer uma nova linha vazia. Compare o texto com a frase acima.
+3. Espere aparecer uma nova linha vazia. Compare o texto com a frase abaixo do bloco.
+4. Na mesma janela, cole o segundo bloco, troque `Ana` pelo nome que você quer e aperte Enter.
+5. Quando aparecer `Pronto` pela segunda vez, digite `explorer meu-livro` e aperte Enter. A pasta com os dois PDFs abre. Ela fica em `%USERPROFILE%\enigmas\meu-livro`.
 
 **macOS**
 
 1. Aperte Command e Espaço, digite `terminal` e aperte Enter.
 2. Copie o primeiro bloco acima, aperte Command e V para colar e aperte Enter.
-3. Espere aparecer uma nova linha vazia. Compare o texto com a frase acima.
+3. Espere aparecer uma nova linha vazia. Compare o texto com a frase abaixo do bloco.
+4. Na mesma janela, cole o segundo bloco, troque `Ana` pelo nome que você quer e aperte Enter.
+5. Quando aparecer `Pronto` pela segunda vez, digite `open meu-livro` e aperte Enter. A pasta com os dois PDFs abre. Ela fica em `~/enigmas/meu-livro`.
 
 No macOS, escreva `python3` no lugar de `python`.
 
@@ -100,7 +108,7 @@ No macOS, escreva `python3` no lugar de `python`.
 
 - Não inventa um livro novo a cada vez. As páginas são sempre as mesmas, e só a capa muda.
 - Não tem níveis. As 15 páginas foram feitas para cerca de 7 anos.
-- O gabarito não mostra todos os códigos certos da página 9. A parte 3 tem dois: o do gabarito e `1↓ 1→ 2↓ 4→ 3↑ 2→`.
+- Nem toda atividade tem uma resposta só. Na página 9, a parte 3 tem dois códigos certos, e o gabarito mostra os dois.
 - Os textos do livro estão só em português.
 - Testei os comandos só no Windows.
 

@@ -34,6 +34,8 @@ There is nothing to install. Download the PDF and print it:
 - [Download the book](https://github.com/gobels2/enigmas/raw/main/pdf/enigmas.pdf) (cover and 15 pages)
 - [Download the answers](https://github.com/gobels2/enigmas/raw/main/pdf/enigmas-gabarito.pdf) (the same 15 pages, with the answers in red)
 
+The code is MIT. The pictures and the PDFs have their own rule, in [ART.md](ART.md): free for home and class, not for sale.
+
 In the print window, choose A4 paper. If the printer cuts the edge, choose "Fit to page".
 
 ## Use
@@ -66,6 +68,8 @@ This part is for a person who wants the child's name on the cover, or who wants 
 - [Git](https://git-scm.com/downloads)
 - [Google Chrome](https://www.google.com/chrome/)
 
+On Windows, if the Python installer shows the option "Add python.exe to PATH", select it. Without it, PowerShell does not find the command `python`.
+
 ```
 git clone https://github.com/gobels2/enigmas
 cd enigmas
@@ -75,10 +79,10 @@ python -m pip install -r requirements.txt
 It worked when you see a line that starts with `Successfully installed` or `Requirement already satisfied`.
 
 ```
-python src/build_enigmas.py --nome "Ana" --saida meu-livro
+python src/build_enigmas.py --nome "Ana"
 ```
 
-It takes some minutes. The two files are in the folder `meu-livro`: `enigmas.pdf` and `enigmas-gabarito.pdf`. The cover says "Livro da Ana" (Ana's book). Without `--nome`, the cover has a line to write the name by hand. When the first name ends in "a", the cover uses "da". In other cases it uses "de". To choose, use `--artigo do`, `--artigo da` or `--artigo de`.
+It takes some minutes. The two files are in the folder `meu-livro`, inside the folder `enigmas`: `enigmas.pdf` and `enigmas-gabarito.pdf`. The cover says "Livro da Ana" (Ana's book). Without `--nome`, the cover has a line to write the name by hand. When the first name ends in "a", the cover uses "da". In other cases it uses "de". To choose, use `--artigo do`, `--artigo da` or `--artigo de`.
 
 ### Never used a terminal?
 
@@ -86,13 +90,17 @@ It takes some minutes. The two files are in the folder `meu-livro`: `enigmas.pdf
 
 1. Press the Windows key, type `powershell` and press Enter.
 2. Copy the first block above, right-click in the window to paste it, and press Enter.
-3. Wait until the window shows a new empty line. Compare the text with the sentence above.
+3. Wait until the window shows a new empty line. Compare the text with the sentence below the block.
+4. In the same window, paste the second block, put the name that you want in place of `Ana`, and press Enter.
+5. When `Pronto` (ready) shows for the second time, type `explorer meu-livro` and press Enter. The folder with the two PDFs opens. It is at `%USERPROFILE%\enigmas\meu-livro`.
 
 **macOS**
 
 1. Press Command and Space, type `terminal` and press Enter.
 2. Copy the first block above, press Command and V to paste it, and press Enter.
-3. Wait until the window shows a new empty line. Compare the text with the sentence above.
+3. Wait until the window shows a new empty line. Compare the text with the sentence below the block.
+4. In the same window, paste the second block, put the name that you want in place of `Ana`, and press Enter.
+5. When `Pronto` (ready) shows for the second time, type `open meu-livro` and press Enter. The folder with the two PDFs opens. It is at `~/enigmas/meu-livro`.
 
 On macOS, write `python3` in place of `python`.
 
@@ -100,7 +108,7 @@ On macOS, write `python3` in place of `python`.
 
 - It does not invent a new book each time. The pages are always the same, and only the cover changes.
 - It has no levels. The 15 pages were made for about 7 years.
-- The answer book does not show every right code of page 9. Part 3 has two: the one in the answers and `1↓ 1→ 2↓ 4→ 3↑ 2→`.
+- Not every activity has only one answer. On page 9, part 3 has two right codes, and the answers show both.
 - The text of the book is in Portuguese only.
 - I tested the commands on Windows only.
 

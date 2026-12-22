@@ -22,6 +22,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from build_enigmas import ROCKET, WINDOW, build_html, open_page
+from helpers import _inside
 
 MAZE_PAGES = (2, 5, 8, 11, 14)
 TRAIL = re.compile(r'<path d="(M [^"]+)" fill="none" stroke="#d6453d" stroke-width="([\d.]+)" '
@@ -151,14 +152,7 @@ def doors_and_paint(pages: dict, result: Result, say) -> None:
 
     def shape(page, x0, y0, cell, cols, rows, poly, holes, name):
         """A maze that fills a polygon: the paint may run only over the cells of the shape."""
-        def inside_poly(px, py):
-            hit = False
-            for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
-                if (y1 > py) != (y2 > py) and px < x1 + (py - y1) * (x2 - x1) / (y2 - y1):
-                    hit = not hit
-            return hit
-
-        cells = {(c, r) for c in range(cols) for r in range(rows) if inside_poly(c + .5, r + .5)} - holes
+        cells = {(c, r) for c in range(cols) for r in range(rows) if _inside(c + .5, r + .5, poly)} - holes
         free, k = look(page)
         inside = np.zeros(free.shape, bool)
         for c, r in cells:

@@ -1,3 +1,6 @@
+# A book with a name on the cover: it stays on this computer
+meu-livro/
+
 # Secrets
 .env
 .env.*

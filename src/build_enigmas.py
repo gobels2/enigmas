@@ -1,7 +1,7 @@
 """Build the activity book "Enigmas": a cover and 15 pages of mazes and logic, for readers of about 7 years.
 
     python src/build_enigmas.py                     -> pdf/enigmas.pdf and pdf/enigmas-gabarito.pdf (the answers)
-    python src/build_enigmas.py --nome "Ana"        -> the cover says "Livro da Ana"
+    python src/build_enigmas.py --nome "Ana"        -> meu-livro/, and the cover says "Livro da Ana"
     python src/build_enigmas.py --saida my-folder   -> the two PDFs go to another folder
 
 Five pages are mazes (2, 5, 8, 11, 14) and ten are puzzles. Seven of the ten are logic (1 sudoku, 4 clues,
@@ -21,6 +21,8 @@ import itertools
 import logging
 import pathlib
 import random
+import re
+import sys
 import tempfile
 import zlib
 
@@ -716,12 +718,17 @@ def p9() -> str:
 
     hx, hy, g3 = 14, 226, 12
     hedge = {(1, 0), (0, 2), (2, 2), (4, 0), (4, 1), (4, 2), (6, 3)}
-    mine = [(1, "D"), (3, "R"), (2, "D"), (2, "R"), (3, "U"), (2, "R")]
-    assert walk(mine, (0, 0), 8, 4, hedge)[-1] == (7, 0) and fewest_turns((0, 0), (7, 0), 8, 4, hedge) == len(mine)
+    mine, other = ([(1, "D"), (3, "R"), (2, "D"), (2, "R"), (3, "U"), (2, "R")],        # every code of 6 commands that
+                   [(1, "D"), (1, "R"), (2, "D"), (4, "R"), (3, "U"), (2, "R")])        # works: the tests search the board
+    for right in (mine, other):
+        assert walk(right, (0, 0), 8, 4, hedge)[-1] == (7, 0) and fewest_turns((0, 0), (7, 0), 8, 4, hedge) == len(right)
     a3 = board(hx, hy, g3, 8, 4, hedge, {(0, 0): "pic-cachorro", (7, 0): "pic-osso"})
-    a3 += trail([(hx + (c + .5) * g3, hy + (r + .5) * g3) for c, r in walk(mine, (0, 0), 8, 4, hedge)], 0.9, .6)
+    a3 += "".join(trail([(hx + (c + .5) * g3, hy + (r + .5) * g3) for c, r in walk(right, (0, 0), 8, 4, hedge)], 0.9, .6)
+                  for right in (mine, other))
     a3 += note(117, 234, "Use 6 comandos, um em cada quadro:", 4) + "".join(count_key(123 + i * 13.8, 246, n, w, blank=True) for i, (n, w) in enumerate(mine))
     a3 += txt(117, 262, "Confira com o dedo: o cachorro não", 3.6, 600) + txt(117, 267, "pode pisar em nenhuma moita.", 3.6, 600)
+    a3 += _a(txt(117, 275.5, "Há duas respostas certas. A outra é:", 3.6, 900, ANS)
+             + "".join(count_key(123 + i * 13.8, 283.5, n, w, blank=True) for i, (n, w) in enumerate(other)))
     body = f"""
   {step(53, 1, SAGE, "Siga o código sem pisar nas moitas. Aonde o gatinho chega? Circule.")}
   {a1}
@@ -968,8 +975,12 @@ def cover(nome: str | None = None, artigo: str | None = None) -> str:
 
 # ------------------------------------------------------------------ assemble + print
 
-class NoBrowser(RuntimeError):
-    """Neither Playwright's own Chromium nor an installed Chrome or Edge can start."""
+class BrowserProblem(RuntimeError):
+    """A browser is here, but it does not start. The text is for the reader of the command, so it is Portuguese."""
+
+
+class NoBrowser(BrowserProblem):
+    """There is no browser: not Playwright's own Chromium, and no installed Chrome or Edge."""
 
 
 def build_html(nome: str | None = None, artigo: str | None = None, answers: bool = False) -> str:
@@ -1000,10 +1011,18 @@ def launch(chromium):
     """Playwright's own Chromium, or the Chrome or Edge of this computer."""
     from playwright.sync_api import Error
 
+    broken = None
     for channel in (None, "chrome", "msedge"):
-        with contextlib.suppress(Error):
+        try:
             return chromium.launch(channel=channel)
-    raise NoBrowser("No browser found. Install Google Chrome, or run: python -m playwright install chromium")
+        except Error as error:
+            if not re.search(r"Executable doesn't exist|is not found at", str(error)):
+                broken = broken or error
+    if broken:
+        first = str(broken).splitlines()[0]
+        log = re.search(r"\[err\] *(\S.*)", str(broken))       # what the browser itself wrote, when it wrote something
+        raise BrowserProblem(f"O navegador está instalado, mas não abriu: {first}{f' ({log[1].strip()})' if log else ''}") from broken
+    raise NoBrowser("Nenhum navegador encontrado. Instale o Google Chrome ou rode: python -m playwright install chromium")
 
 
 @contextlib.contextmanager
@@ -1069,17 +1088,31 @@ def print_pdf(book: str, out: pathlib.Path) -> None:
     out.write_bytes(lighter(raw))
 
 
+def folder_for(nome: str | None, saida: pathlib.Path | None) -> pathlib.Path:
+    """Where the PDFs go. A book with a name never lands in pdf/ by itself: git tracks that folder, and it is public."""
+    return saida or ROOT / ("meu-livro" if nome and nome.strip() else "pdf")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Monta os dois PDFs do livro Enigmas: o livro e o gabarito.")
     parser.add_argument("--nome", help='nome para a capa, por exemplo "Ana" (sem ele, a capa tem uma linha para escrever)')
     parser.add_argument("--artigo", choices=("da", "do", "de"), help='a palavra antes do nome: "Livro da Ana", "Livro do Rui"')
-    parser.add_argument("--saida", type=pathlib.Path, default=ROOT / "pdf", help="pasta dos PDFs (padrão: pdf)")
+    parser.add_argument("--saida", type=pathlib.Path, help="pasta dos PDFs (padrão: pdf, ou meu-livro quando há --nome)")
     args = parser.parse_args()
-    args.saida.mkdir(parents=True, exist_ok=True)
+    folder = folder_for(args.nome, args.saida)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        sys.exit(f"Erro: não consigo usar {folder} como pasta. Escolha outro nome em --saida.")
     for answers, name in FILES.items():
-        out = args.saida / name
+        out = folder / name
         print(f"Montando {name}. Leva alguns minutos.", flush=True)
-        print_pdf(build_html(args.nome, args.artigo, answers), out)
+        try:
+            print_pdf(build_html(args.nome, args.artigo, answers), out)
+        except BrowserProblem as problem:
+            sys.exit(f"Erro: {problem}")
+        except PermissionError:
+            sys.exit(f"Erro: não consigo gravar {out}. Se o PDF estiver aberto, feche e rode de novo.")
         print(f"Pronto: {out}  {out.stat().st_size / 1e6:.1f} MB")
 
 

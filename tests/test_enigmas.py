@@ -7,12 +7,15 @@ import io
 import pathlib
 import re
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 sys.path.insert(0, str(SRC))
 
+import playwright.sync_api
 import pypdf
 
 import build_enigmas as book
@@ -61,6 +64,115 @@ class Puzzles(unittest.TestCase):
         self.assertEqual(len(answers), 15)
         for number, sheet in enumerate(answers, 1):
             self.assertGreater(sheet.count(helpers.ANS), 1, f"page {number} shows no answer")
+
+
+def shortest_codes(bushes: set, cols: int, rows: int, at: tuple, goal: tuple) -> set:
+    """Every code of the fewest commands from at to goal, by trying each run of each length."""
+    ways = {"R": (1, 0), "L": (-1, 0), "D": (0, 1), "U": (0, -1)}
+    axis = {"R": 0, "L": 0, "D": 1, "U": 1}
+    codes = [((), at)]
+    while codes:
+        longer = []
+        for code, (c, r) in codes:
+            for way, (dc, dr) in ways.items():
+                if code and axis[way] == axis[code[-1][1]]:     # the same way again is one command, and back is a waste
+                    continue
+                for n in range(1, max(cols, rows)):
+                    cell = (c + n * dc, r + n * dr)
+                    if not (0 <= cell[0] < cols and 0 <= cell[1] < rows) or cell in bushes:
+                        break
+                    longer.append((code + ((n, way),), cell))
+        found = {code for code, cell in longer if cell == goal}
+        if found:
+            return found
+        codes = longer
+    return set()
+
+
+class DogAndBone(unittest.TestCase):
+    """Page 9, part 3, read from the drawn page: the board, and the red codes of the answer book."""
+
+    def setUp(self):
+        self.sheet = book.build_html(answers=True).split('<section class="page">')[9]
+        x0, y0, cell = 14, 226, 12
+        size = f'{cell - 1.4:.2f}'
+        spots = re.findall(rf'pic-moita\.jpg" x="([\d.]+)" y="([\d.]+)" width="{size}"', self.sheet)
+        self.bushes = {(round((float(x) - x0) / cell), round((float(y) - y0) / cell)) for x, y in spots}
+
+    def test_the_answers_print_every_shortest_code(self):
+        self.assertEqual(len(self.bushes), 7)
+        rows = {}
+        for y, n, turn in re.findall(rf'<text x="[\d.]+" y="([\d.]+)" [^>]*fill="{helpers.ANS}">(\d)</text><g [^>]*><path transform="rotate\((\d+) ',
+                                     self.sheet):
+            rows.setdefault(y, []).append((int(n), {"0": "R", "90": "D", "180": "L", "270": "U"}[turn]))
+        printed = [tuple(code) for code in rows.values()]
+        self.assertEqual(len(printed), len(set(printed)))
+        self.assertEqual(set(printed), shortest_codes(self.bushes, 8, 4, (0, 0), (7, 0)))
+        self.assertIn(f"Use {len(printed[0])} comandos", self.sheet)
+
+    def test_the_book_does_not_tell_that_there_are_two(self):
+        self.assertIn("duas respostas certas", self.sheet)
+        self.assertNotIn("duas respostas certas", book.build_html())
+
+
+class Command(unittest.TestCase):
+    """The command itself, with no real build."""
+
+    def run_main(self, *args, **patches):
+        with mock.patch.object(sys, "argv", ["build_enigmas.py", *args]), contextlib.redirect_stdout(io.StringIO()):
+            with mock.patch.multiple(book, main=book.main, **patches):
+                book.main()
+
+    def message(self, *args, **patches):
+        with self.assertRaises(SystemExit) as stop:
+            self.run_main(*args, **patches)
+        self.assertIsInstance(stop.exception.code, str)
+        self.assertEqual(len(stop.exception.code.splitlines()), 1, stop.exception.code)
+        return stop.exception.code
+
+    def test_a_name_never_goes_to_the_pdf_folder(self):
+        self.assertEqual(book.folder_for(None, None), ROOT / "pdf")
+        self.assertEqual(book.folder_for("  ", None), ROOT / "pdf")
+        self.assertEqual(book.folder_for("Ana", None), ROOT / "meu-livro")
+        self.assertEqual(book.folder_for("Ana", pathlib.Path("x")), pathlib.Path("x"))
+        self.assertIn("meu-livro/", (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines())
+
+    def test_the_command_writes_where_folder_for_says(self):
+        with tempfile.TemporaryDirectory() as folder:
+            outs = []
+
+            def fake(html, out):
+                outs.append(out)
+                out.write_bytes(b"x")
+
+            self.run_main("--nome", "Ana", ROOT=pathlib.Path(folder), print_pdf=fake)
+            self.assertEqual(outs, [pathlib.Path(folder) / "meu-livro" / name for name in ("enigmas.pdf", "enigmas-gabarito.pdf")])
+            self.assertFalse((pathlib.Path(folder) / "pdf").exists())
+
+    def test_a_file_in_place_of_the_folder(self):
+        self.assertIn("pasta", self.message("--saida", str(ROOT / "LICENSE")))
+
+    def test_no_browser_gives_one_line(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIn("navegador", self.message("--saida", folder, launch=mock.Mock(side_effect=book.NoBrowser("Nenhum navegador"))))
+
+    def launch(self, *problems):
+        chromium = mock.Mock()
+        chromium.launch.side_effect = [playwright.sync_api.Error(p) if isinstance(p, str) else p for p in problems]
+        return book.launch(chromium)
+
+    def test_missing_browsers_are_named_as_missing(self):
+        with self.assertRaisesRegex(book.NoBrowser, "Instale"):
+            self.launch("BrowserType.launch: Executable doesn't exist at x", *["BrowserType.launch: Chromium distribution 'y' is not found at y"] * 2)
+
+    def test_a_browser_that_fails_to_start_shows_its_error(self):
+        with self.assertRaisesRegex(book.BrowserProblem, "Access denied") as caught:
+            self.launch("BrowserType.launch: Executable doesn't exist at x", "BrowserType.launch: Closed\nBrowser logs:\n[pid=7][err] Access denied\nmore",
+                        "BrowserType.launch: Chromium distribution 'y' is not found at y")
+        self.assertNotIsInstance(caught.exception, book.NoBrowser)
+
+    def test_the_next_browser_is_tried(self):
+        self.assertEqual(self.launch("BrowserType.launch: Access denied", 42), 42)
 
 
 class Cover(unittest.TestCase):
